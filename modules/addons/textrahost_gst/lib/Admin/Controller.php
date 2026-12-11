@@ -10,6 +10,7 @@ use TextraHost\Gst\Calculator;
 use TextraHost\Gst\Client;
 use TextraHost\Gst\Gstin;
 use TextraHost\Gst\Installer;
+use TextraHost\Gst\PdfTemplate;
 use TextraHost\Gst\Report;
 use TextraHost\Gst\SacCodes;
 use TextraHost\Gst\Settings;
@@ -175,6 +176,19 @@ class Controller
                     $this->flash('success', 'The GSTIN client custom field has been created.');
                 }
                 break;
+            case 'pdf_patch':
+                $result = PdfTemplate::patch();
+                if ($result === true) {
+                    $this->flash('success', 'The invoice PDF template (' . self::e(PdfTemplate::theme()) . '/invoicepdf.tpl) now shows GST tax names such as "18% IGST" and "18% CGST+SGST". '
+                        . 'A backup of the original was saved next to it as invoicepdf.tpl' . PdfTemplate::BACKUP_SUFFIX . '.');
+                } else {
+                    $this->flash('danger', self::e($result));
+                }
+                break;
+            case 'pdf_unpatch':
+                $result = PdfTemplate::unpatch();
+                $this->flash($result === true ? 'success' : 'danger', $result === true ? 'The GST tax name line was removed from the invoice PDF template.' : self::e($result));
+                break;
         }
     }
 
@@ -281,6 +295,13 @@ class Controller
             ->whereNull('g.invoiceid')->count();
         if ($pending > 0) {
             $checks[] = ['warn', $pending . ' invoice(s) have no GST breakdown yet. Run <a href="' . self::e($this->link . '&action=tools') . '">Tools &gt; Recalculate</a>.'];
+        }
+
+        $pdf = PdfTemplate::status();
+        if ($pdf['exists'] && !$pdf['patched']) {
+            $checks[] = ['warn', 'The invoice PDF still shows "18.00% Tax". Use <a href="' . self::e($this->link . '&action=tools') . '">Tools &gt; Install PDF tax names</a> to show "18% IGST" / "18% CGST+SGST".'];
+        } elseif ($pdf['patched']) {
+            $checks[] = ['ok', 'Invoice PDF shows GST tax names (theme ' . self::e($pdf['theme']) . ').'];
         }
 
         if (Installer::legacyActive()) {
@@ -666,6 +687,25 @@ class Controller
                 . '<td>' . ($r->managed ? '<span class="label label-success">managed</span>' : '<span class="label label-warning">other</span>') . '</td></tr>';
         }
         echo '</tbody></table><div class="panel-footer small text-muted">Edit or delete "other" rules in <a href="configtax.php">Tax Configuration</a> if they should not apply to Indian clients.</div></div>';
+
+        $pdf = PdfTemplate::status();
+        $pdfHelp = 'Theme <code>' . self::e($pdf['theme']) . '</code>, file <code>templates/' . self::e($pdf['theme']) . '/invoicepdf.tpl</code>. ';
+        if (!$pdf['exists']) {
+            $pdfHelp .= '<span class="text-danger">The file was not found.</span>';
+        } elseif ($pdf['patched']) {
+            $pdfHelp .= '<span class="text-success"><i class="fas fa-check"></i> Installed: PDF totals show "18% IGST" / "18% CGST+SGST".</span> '
+                . 'Theme updates can overwrite the file, so check here after updating WHMCS.';
+        } else {
+            $pdfHelp .= ($pdf['misplaced'] ? '<span class="text-warning">The line is in the file but below the totals, so it has no effect.</span> ' : '')
+                . 'Makes the PDF totals read "18% IGST" or "18% CGST+SGST" instead of "18.00% Tax". A backup is saved first.'
+                . ($pdf['writable'] ? '' : ' <span class="text-danger">The file is not writable.</span>');
+        }
+        if ($pdf['exists'] && !$pdf['uses_taxname']) {
+            $pdfHelp .= ' <span class="text-warning">This template does not print <code>$taxname</code>, so its tax wording is fixed text. Send it to TextraHost support to adapt it.</span>';
+        }
+        echo $pdf['patched']
+            ? $form('pdf_unpatch', 'Remove PDF tax names', 'btn-default', $pdfHelp, '', 'Remove the GST tax name line from invoicepdf.tpl?')
+            : $form('pdf_patch', 'Install PDF tax names', 'btn-primary', $pdfHelp);
 
         if (Client::customFieldId() <= 0) {
             echo $form('create_field', 'Create GSTIN custom field', 'btn-default', 'Adds a "GSTIN" client custom field shown on the order form and invoices.');

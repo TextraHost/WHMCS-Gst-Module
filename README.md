@@ -74,7 +74,9 @@ By default WHMCS prints the totals as e.g. "18.00% Tax". TextraHost GST renames 
 | Other Indian state | `18% IGST` | `18% IGST` |
 
 - **Invoice web page**: this is automatic, no template change needed.
-- **PDF invoice**: add this line near the top of `invoicepdf.tpl` (just after the `if (!defined('WHMCS'))` check):
+- **PDF invoice**: in Addons → TextraHost GST → **Tools**, click **Install PDF tax names**. It adds the line
+  below to your active theme's `invoicepdf.tpl` and saves a backup first. To do it by hand instead, add this line
+  near the top of `invoicepdf.tpl` (just after the `if (!defined('WHMCS'))` check):
   ```php
   if (function_exists('textrahost_gst_tax_labels')) { extract(textrahost_gst_tax_labels($invoiceid)); }
   ```

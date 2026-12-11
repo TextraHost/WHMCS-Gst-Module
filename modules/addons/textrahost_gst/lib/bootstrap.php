@@ -16,7 +16,7 @@ if (!defined('WHMCS')) {
 if (!defined('TEXTRAHOST_GST_LOADED')) {
     define('TEXTRAHOST_GST_LOADED', true);
 
-    foreach (['Brand', 'States','Gstin', 'Settings', 'Client', 'SacCodes', 'Signature', 'TaxRules', 'Calculator', 'Report', 'Installer', 'Lang'] as $class) {
+    foreach (['Brand', 'States','Gstin', 'Settings', 'Client', 'SacCodes', 'Signature', 'TaxRules', 'Calculator', 'Report', 'Installer', 'Lang', 'PdfTemplate'] as $class) {
         require_once __DIR__ . DIRECTORY_SEPARATOR . $class . '.php';
     }
     require_once __DIR__ . DIRECTORY_SEPARATOR . 'Admin' . DIRECTORY_SEPARATOR . 'Controller.php';

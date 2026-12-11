@@ -149,9 +149,14 @@ class Settings
 
     public static function whmcs($key)
     {
+        if (!class_exists('\WHMCS\Config\Setting')) {
+            return null;
+        }
         try {
             return \WHMCS\Config\Setting::getValue($key);
         } catch (\Exception $e) {
+            return null;
+        } catch (\Error $e) {
             return null;
         }
     }
