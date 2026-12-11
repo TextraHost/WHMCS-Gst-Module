@@ -139,10 +139,14 @@ branding, because those are your tax invoices.
 
 ## License
 
-**Proprietary software. © 2026 TextraHost. All rights reserved.**
+**Free to use, no modification. © 2026 TextraHost. All rights reserved.**
 
-Being able to see this source code does not give you permission to use it. You may only install and use
-TextraHost GST under a licence obtained from TextraHost. You may not copy, redistribute, resell, publish
-modified versions, or remove the TextraHost branding. See [LICENSE](LICENSE) for the full terms.
+- ✅ **Free** to download, install and use on any number of WHMCS installations, including commercially.
+- ✅ You can change the module's settings, SAC/HSN codes and signature, add the provided snippets to your own
+  WHMCS theme templates, and add language files.
+- ❌ You may **not modify the module's files**, create derivative works, or remove the TextraHost branding.
+- ❌ You may **not sell or redistribute** it. Link to this repository instead.
 
-For licensing: [textrahost.com](https://textrahost.com) · support@textrahost.com
+The source code is visible, but this is not an open-source licence. GST reports are for reference only: you remain
+responsible for your rates, codes and returns. See [LICENSE](LICENSE) for the full terms.
+To ask for permission to modify or redistribute, contact [textrahost.com](https://textrahost.com) · support@textrahost.com

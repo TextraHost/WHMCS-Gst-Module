@@ -1,81 +1,89 @@
-TextraHost GST - Proprietary Software License
+TextraHost GST - Free Use, No Modification License
 
 Copyright (c) 2026 TextraHost. All rights reserved.
 
-This software, "TextraHost GST", includes all source code, images, stylesheets,
-templates, documentation and other files in this repository or distribution
-(the "Software"). It is owned by TextraHost ("Licensor") and protected by
-copyright law. The Software is licensed, not sold.
+This software, "TextraHost GST", includes all source code, images,
+stylesheets, templates, documentation and other files in this repository or
+distribution (the "Software"). It is owned by TextraHost ("Licensor") and
+protected by copyright law. The Software is licensed, not sold. It is
+"source available": you may read the source code, but it is not open source.
 
-1. NO LICENCE FROM PUBLIC ACCESS
-   Publishing the Software, or making its source code visible (for example on
-   GitHub), does not grant you any licence or right to use it. You may view
-   the source code for evaluation only.
+1. FREE USE
+   Licensor grants you a free, non-exclusive, worldwide, royalty-free licence
+   to download, install and use the Software, unmodified, on any number of
+   WHMCS installations, including for commercial purposes (for example, to
+   charge and report GST for your own hosting business). No payment or
+   registration is required.
 
-2. LICENCE GRANT
-   Licensor grants a licence only to a person or business that has obtained
-   one directly from Licensor (a "Licensee"). It is non-exclusive and
-   non-transferable. The Licensee may:
-     a) install and use the Software on WHMCS installations they own or
-        operate, within the limits of the licence purchased or granted; and
-     b) change the Software's configuration and templates for their own
-        internal use on those installations.
+2. WHAT COUNTS AS USE, NOT MODIFICATION
+   You may freely:
+     a) change the module's settings, SAC/HSN codes and signature image in
+        the WHMCS admin area;
+     b) add the provided snippets to your own WHMCS theme templates (such as
+        invoicepdf.tpl and viewinvoice.tpl), by hand or with the module's
+        "Install PDF tax names" tool; and
+     c) add your own language file in the lang/ folder.
+   None of these changes the Software's files, so they are allowed.
 
-3. RESTRICTIONS
-   Without Licensor's prior written permission, you may not:
-     a) copy, distribute, publish, sell, resell, rent, lease, sublicense or
-        otherwise make the Software, or any part of it, available to any third
-        party, whether free of charge or for payment;
-     b) offer the Software, or a modified version of it, as part of a
-        marketplace listing, module bundle, reseller package or hosted
-        service for other WHMCS operators;
-     c) create, publish or distribute derivative works based on the Software;
-     d) remove, alter or hide any copyright notice, licence notice, branding
-        or attribution in the Software, including the TextraHost name and logo
-        in the admin area;
-     e) circumvent any licensing, usage limit or protection mechanism Licensor
-        may add to the Software; or
-     f) use the Software, or knowledge from studying its source code, to build
-        a competing product.
+3. NO MODIFICATION
+   You may not, without Licensor's prior written permission:
+     a) modify, alter, adapt, translate (other than language files as allowed
+        in section 2), patch or otherwise change any file of the Software;
+     b) create, use or distribute derivative works based on the Software, or
+        incorporate any part of its code into another product; or
+     c) remove, alter or hide any copyright notice, licence notice, branding
+        or attribution in the Software, including the TextraHost name, logo
+        and links in the admin area.
 
-4. TRADEMARKS
+4. NO RESALE OR REDISTRIBUTION
+   You may not sell, rent, lease or sublicense the Software, charge any fee
+   for it, or publish or redistribute copies of it (modified or unmodified),
+   for example on marketplaces, download sites or in module bundles. Point
+   others to the official source instead:
+   https://github.com/TextraHost/WHMCS-Gst-Module
+
+5. TRADEMARKS
    "TextraHost" and the TextraHost logo are trademarks of TextraHost. This
    licence grants no right to use them except as they appear, unmodified, in
    the Software. WHMCS is a trademark of its respective owner. TextraHost GST
    is not affiliated with or endorsed by WHMCS.
 
-5. TAX COMPLIANCE DISCLAIMER
+6. TAX COMPLIANCE DISCLAIMER
    The Software helps calculate, record and report Goods and Services Tax
    (GST). Reports such as the GST register and GSTR-1 summary are provided for
-   reference only. The Licensee is solely responsible for:
+   reference only. You are solely responsible for:
      - configuring the correct tax rates, SAC/HSN codes and business details;
-     - checking all invoices, reports and figures against their books; and
+     - checking all invoices, reports and figures against your books; and
      - filing accurate returns with the tax authorities.
    The Software is not professional tax, legal or accounting advice.
 
-6. NO WARRANTY
-   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-   IMPLIED. THIS INCLUDES, WITHOUT LIMITATION, THE WARRANTIES OF
-   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, ACCURACY AND
-   NON-INFRINGEMENT.
+7. NO WARRANTY
+   THE SOFTWARE IS PROVIDED FREE OF CHARGE AND "AS IS", WITHOUT WARRANTY OF
+   ANY KIND, EXPRESS OR IMPLIED. THIS INCLUDES, WITHOUT LIMITATION, THE
+   WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, ACCURACY
+   AND NON-INFRINGEMENT.
 
-7. LIMITATION OF LIABILITY
+8. LIMITATION OF LIABILITY
    TO THE MAXIMUM EXTENT PERMITTED BY LAW, LICENSOR WILL NOT BE LIABLE FOR ANY
-   INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES. THIS
-   INCLUDES LOSS OF PROFITS, REVENUE OR DATA, AND ANY TAX, INTEREST, PENALTY
-   OR FINE, ARISING FROM THE USE OF OR INABILITY TO USE THE SOFTWARE.
-   LICENSOR'S TOTAL LIABILITY WILL NOT EXCEED THE AMOUNT YOU PAID FOR THE
-   SOFTWARE IN THE TWELVE (12) MONTHS BEFORE THE CLAIM.
+   DIRECT, INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES.
+   THIS INCLUDES LOSS OF PROFITS, REVENUE, DATA OR GOODWILL, AND ANY TAX,
+   INTEREST, PENALTY OR FINE, ARISING FROM THE USE OF OR INABILITY TO USE
+   THE SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
 
-8. TERMINATION
+9. UPDATES AND SUPPORT
+   Licensor may release updates, change this licence for future versions, or
+   stop development at any time. Support is offered at Licensor's discretion
+   and is not guaranteed by this licence.
+
+10. TERMINATION
    This licence ends automatically if you breach any of its terms. When it
    ends, you must stop using the Software and delete all copies of it in your
    possession.
 
-9. GOVERNING LAW
+11. GOVERNING LAW
    This licence is governed by the laws of India. The courts of India have
    exclusive jurisdiction over any dispute arising from it.
 
-10. CONTACT
-   For licensing, permissions or support:
+12. CONTACT
+   To request permission to modify or redistribute, or for support:
    TextraHost - https://textrahost.com - support@textrahost.com
