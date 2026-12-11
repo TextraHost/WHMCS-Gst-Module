@@ -103,7 +103,11 @@ add_hook('ClientAreaPageViewInvoice', 1, function ($vars) {
     $invoiceId = isset($vars['invoiceid']) ? (int) $vars['invoiceid'] : 0;
     return textrahost_gst_safely('client invoice view', function () use ($invoiceId) {
         $gst = Calculator::invoiceData($invoiceId);
-        return $gst ? ['gst' => $gst] : [];
+        if (!$gst) {
+            return [];
+        }
+        // Override {$taxname}/{$taxrate} so the totals read "18% IGST" or "18% CGST+SGST".
+        return array_merge(Calculator::taxLabels($invoiceId), ['gst' => $gst]);
     }, []);
 });
 

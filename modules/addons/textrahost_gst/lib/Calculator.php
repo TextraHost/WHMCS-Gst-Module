@@ -197,4 +197,70 @@ class Calculator
             'signature_path' => Signature::path(),
         ];
     }
+
+    /**
+     * GST-aware replacements for the WHMCS invoice tax variables, so the
+     * totals read "18% IGST", "18% CGST+SGST" or "9% CGST" / "9% SGST"
+     * instead of a generic "18.00% Tax".
+     *
+     * @return array taxname, taxrate, taxname2, taxrate2 (empty when the invoice has no GST)
+     */
+    public static function taxLabels($invoiceId)
+    {
+        $invoiceId = (int) $invoiceId;
+        $invoice = Capsule::table('tblinvoices')->where('id', $invoiceId)->first(['tax', 'tax2', 'taxrate', 'taxrate2']);
+        if (!$invoice) {
+            return [];
+        }
+        $gst = self::invoiceData($invoiceId);
+        if (!$gst || $gst['total_tax'] <= 0) {
+            return [];
+        }
+
+        $tax1 = (float) $invoice->tax;
+        $tax2 = (float) $invoice->tax2;
+        $rate1 = (float) $invoice->taxrate;
+        $rate2 = (float) $invoice->taxrate2;
+
+        if ($gst['supply_type'] === self::SUPPLY_INTRA) {
+            if ($tax1 > 0 && $tax2 > 0) {
+                // Two tax levels: show each half on its own line.
+                return [
+                    'taxname' => 'CGST',
+                    'taxrate' => self::formatRate($rate1 > 0 ? $rate1 : $gst['half_rate']),
+                    'taxname2' => $gst['sgst_label'],
+                    'taxrate2' => self::formatRate($rate2 > 0 ? $rate2 : $gst['half_rate']),
+                ];
+            }
+            $total = $rate1 + $rate2;
+            return [
+                'taxname' => 'CGST+' . $gst['sgst_label'],
+                'taxrate' => self::formatRate($total > 0 ? $total : $gst['rate']),
+                'taxname2' => '',
+                'taxrate2' => '',
+            ];
+        }
+
+        $labels = [
+            'taxname' => 'IGST',
+            'taxrate' => self::formatRate($rate1 > 0 ? $rate1 : $gst['rate']),
+            'taxname2' => '',
+            'taxrate2' => '',
+        ];
+        if ($tax2 > 0) {
+            // Unexpected second level on an inter-state invoice: keep the line visible.
+            $labels['taxname2'] = 'IGST';
+            $labels['taxrate2'] = self::formatRate($rate2);
+        }
+        return $labels;
+    }
+
+    /**
+     * 18.000 -> "18", 0.250 -> "0.25", 9.5 -> "9.5"
+     */
+    public static function formatRate($rate)
+    {
+        $formatted = rtrim(rtrim(number_format((float) $rate, 3, '.', ''), '0'), '.');
+        return $formatted === '' ? '0' : $formatted;
+    }
 }

@@ -65,6 +65,23 @@ Turn on **GSTIN Must Match State** to prevent the two differing.
 `cgst`, `sgst`, `igst`, `total_tax`, `sgst_label`, `reverse_charge`, `sac_label`, `sac_codes` (item id → code),
 `signature_url`. Ready-made block: `templates/viewinvoice-gst-snippet.tpl`.
 
+### Tax line names ("18% IGST" / "18% CGST+SGST")
+By default WHMCS prints the totals as e.g. "18.00% Tax". TextraHost GST renames them by GST type:
+
+| Client | Single line layout | Separate lines layout |
+|---|---|---|
+| Same state as you | `18% CGST+SGST` | `9% CGST` and `9% SGST` |
+| Other Indian state | `18% IGST` | `18% IGST` |
+
+- **Invoice web page**: this is automatic, no template change needed.
+- **PDF invoice**: add this line near the top of `invoicepdf.tpl` (just after the `if (!defined('WHMCS'))` check):
+  ```php
+  if (function_exists('textrahost_gst_tax_labels')) { extract(textrahost_gst_tax_labels($invoiceid)); }
+  ```
+
+To show one combined `18% CGST+SGST` line for in-state clients, choose **Tax Rule Layout → Single line** in the
+module settings.
+
 ### invoicepdf.tpl
 ```php
 if (function_exists('textrahost_gst_pdf_summary')) {

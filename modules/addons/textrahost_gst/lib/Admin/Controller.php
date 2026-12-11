@@ -617,6 +617,10 @@ class Controller
         echo '</div></div></div>';
 
         echo '<div class="col-md-6"><div class="panel panel-default"><div class="panel-heading"><strong>Showing it on invoices</strong></div><div class="panel-body small">'
+            . '<p><strong>Tax line names on the PDF</strong> ("18% IGST" / "18% CGST+SGST" instead of "18.00% Tax"): add near the top of '
+            . '<code>invoicepdf.tpl</code>, after the <code>if (!defined(\'WHMCS\'))</code> check:</p>'
+            . '<pre>if (function_exists(\'textrahost_gst_tax_labels\')) { extract(textrahost_gst_tax_labels($invoiceid)); }</pre>'
+            . '<p>The invoice web page is renamed automatically.</p>'
             . '<p><strong>PDF invoice</strong>: add this line to <code>templates/&lt;your theme&gt;/invoicepdf.tpl</code>, after the totals table:</p>'
             . '<pre>if (function_exists(\'textrahost_gst_pdf_summary\')) {' . "\n" . '    textrahost_gst_pdf_summary($pdf, $invoiceid);' . "\n" . '}</pre>'
             . '<p>It prints a GST summary (GSTINs, place of supply, CGST/SGST/IGST) and this signature.</p>'

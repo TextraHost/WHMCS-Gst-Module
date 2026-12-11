@@ -13,6 +13,16 @@ if (!defined('WHMCS')) {
 }
 
 // ---------------------------------------------------------------------------
+// GST tax line names: put this near the TOP of invoicepdf.tpl (right after
+// the opening "<?php" line / the "if (!defined('WHMCS'))" check). It replaces
+// "18.00% Tax" in the totals with "18% IGST", "18% CGST+SGST" or
+// "9% CGST" + "9% SGST" (separate-lines layout).
+// ---------------------------------------------------------------------------
+if (function_exists('textrahost_gst_tax_labels')) {
+    extract(textrahost_gst_tax_labels($invoiceid));
+}
+
+// ---------------------------------------------------------------------------
 // Option 1 (recommended): GST summary box + authorised signatory in one call
 // ---------------------------------------------------------------------------
 if (function_exists('textrahost_gst_pdf_summary')) {

@@ -36,6 +36,24 @@ if (!function_exists('textrahost_gst_invoice_data')) {
     }
 }
 
+if (!function_exists('textrahost_gst_tax_labels')) {
+    /**
+     * GST names and clean rates for the invoice tax lines:
+     * ['taxname' => 'IGST', 'taxrate' => '18', 'taxname2' => '', 'taxrate2' => ''].
+     *
+     * In invoicepdf.tpl, put this near the top so the totals read "18% IGST" / "18% CGST+SGST":
+     *   if (function_exists('textrahost_gst_tax_labels')) { extract(textrahost_gst_tax_labels($invoiceid)); }
+     */
+    function textrahost_gst_tax_labels($invoiceId)
+    {
+        try {
+            return \TextraHost\Gst\Calculator::taxLabels($invoiceId);
+        } catch (\Exception $e) {
+            return [];
+        }
+    }
+}
+
 if (!function_exists('textrahost_gst_pdf_summary')) {
     /**
      * Render a GST summary table (and the signature image, if uploaded) into
