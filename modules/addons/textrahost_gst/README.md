@@ -110,5 +110,12 @@ All names, links, colours and the header logo come from `lib/Brand.php`:
 Client-facing output (invoice page, PDF, emails) carries **your** company details only, with no TextraHost
 branding, because those are your tax invoices.
 
----
-© TextraHost. All rights reserved.
+## License
+
+**Proprietary software. © 2026 TextraHost. All rights reserved.**
+
+Being able to see this source code does not give you permission to use it. You may only install and use
+TextraHost GST under a licence obtained from TextraHost. You may not copy, redistribute, resell, publish
+modified versions, or remove the TextraHost branding. See [LICENSE](LICENSE) for the full terms.
+
+For licensing: [textrahost.com](https://textrahost.com) · support@textrahost.com
