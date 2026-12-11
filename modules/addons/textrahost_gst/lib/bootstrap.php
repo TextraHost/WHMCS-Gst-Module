@@ -16,7 +16,7 @@ if (!defined('WHMCS')) {
 if (!defined('TEXTRAHOST_GST_LOADED')) {
     define('TEXTRAHOST_GST_LOADED', true);
 
-    foreach (['Brand', 'States','Gstin', 'Settings', 'Client', 'SacCodes', 'Signature', 'TaxRules', 'Calculator', 'Report', 'Installer', 'Lang', 'PdfTemplate'] as $class) {
+    foreach (['Brand', 'States','Gstin', 'Settings', 'Client', 'SacCodes', 'Signature', 'TaxRules', 'Calculator', 'Report', 'Installer', 'Lang', 'PdfTemplate', 'Currency'] as $class) {
         require_once __DIR__ . DIRECTORY_SEPARATOR . $class . '.php';
     }
     require_once __DIR__ . DIRECTORY_SEPARATOR . 'Admin' . DIRECTORY_SEPARATOR . 'Controller.php';
@@ -61,7 +61,7 @@ if (!function_exists('textrahost_gst_pdf_summary')) {
      *
      *   if (function_exists('textrahost_gst_pdf_summary')) { textrahost_gst_pdf_summary($pdf, $invoiceid); }
      */
-    function textrahost_gst_pdf_summary($pdf, $invoiceId, $currencyPrefix = 'Rs. ')
+    function textrahost_gst_pdf_summary($pdf, $invoiceId, $currencyPrefix = null)
     {
         $gst = textrahost_gst_invoice_data($invoiceId);
         if (!$gst || !is_object($pdf)) {
@@ -70,8 +70,13 @@ if (!function_exists('textrahost_gst_pdf_summary')) {
         $e = function ($v) {
             return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
         };
-        $money = function ($v) use ($currencyPrefix, $e) {
-            return $e($currencyPrefix . number_format((float) $v, 2));
+        // Amounts use the invoice's own currency ("Rs. 1,180.00" or "$118.00 USD")
+        // unless a prefix is passed explicitly.
+        $money = function ($v) use ($currencyPrefix, $e, $gst) {
+            if ($currencyPrefix !== null) {
+                return $e($currencyPrefix . number_format((float) $v, 2));
+            }
+            return $e(\TextraHost\Gst\Currency::format($v, $gst['currency'], false));
         };
 
         $rows = '';

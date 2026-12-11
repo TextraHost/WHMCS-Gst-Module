@@ -8,6 +8,7 @@ namespace TextraHost\Gst\Admin;
 use TextraHost\Gst\Brand;
 use TextraHost\Gst\Calculator;
 use TextraHost\Gst\Client;
+use TextraHost\Gst\Currency;
 use TextraHost\Gst\Gstin;
 use TextraHost\Gst\Installer;
 use TextraHost\Gst\PdfTemplate;
@@ -219,11 +220,11 @@ class Controller
             . '<span class="pull-right text-muted small">' . self::e(date('d M Y', strtotime($from)) . ' - ' . date('d M Y', strtotime($to))) . '</span></div>'
             . '<table class="table table-condensed thgst-stats">'
             . '<tr><td>Invoices</td><td>' . $t['invoices'] . '</td></tr>'
-            . '<tr><td>Taxable value</td><td>' . self::money($t['taxable']) . '</td></tr>'
-            . '<tr><td>CGST</td><td>' . self::money($t['cgst']) . '</td></tr>'
-            . '<tr><td>SGST / UTGST</td><td>' . self::money($t['sgst']) . '</td></tr>'
-            . '<tr><td>IGST</td><td>' . self::money($t['igst']) . '</td></tr>'
-            . '<tr class="active"><td><strong>Total GST</strong></td><td><strong>' . self::money($t['total_tax']) . '</strong></td></tr>'
+            . '<tr><td>Taxable value</td><td>' . self::moneyBuckets($t['currencies'], 'taxable') . '</td></tr>'
+            . '<tr><td>CGST</td><td>' . self::moneyBuckets($t['currencies'], 'cgst') . '</td></tr>'
+            . '<tr><td>SGST / UTGST</td><td>' . self::moneyBuckets($t['currencies'], 'sgst') . '</td></tr>'
+            . '<tr><td>IGST</td><td>' . self::moneyBuckets($t['currencies'], 'igst') . '</td></tr>'
+            . '<tr class="active"><td><strong>Total GST</strong></td><td><strong>' . self::moneyBuckets($t['currencies'], 'total_tax') . '</strong></td></tr>'
             . '</table></div>';
     }
 
@@ -341,11 +342,11 @@ class Controller
 
         echo '<div class="row thgst-summary">'
             . $this->tile('Invoices', number_format($totals['invoices']))
-            . $this->tile('Taxable value', self::money($totals['taxable']))
-            . $this->tile('CGST', self::money($totals['cgst']))
-            . $this->tile('SGST / UTGST', self::money($totals['sgst']))
-            . $this->tile('IGST', self::money($totals['igst']))
-            . $this->tile('Total GST', self::money($totals['total_tax']))
+            . $this->tile('Taxable value', self::moneyBuckets($totals['currencies'], 'taxable'))
+            . $this->tile('CGST', self::moneyBuckets($totals['currencies'], 'cgst'))
+            . $this->tile('SGST / UTGST', self::moneyBuckets($totals['currencies'], 'sgst'))
+            . $this->tile('IGST', self::moneyBuckets($totals['currencies'], 'igst'))
+            . $this->tile('Total GST', self::moneyBuckets($totals['currencies'], 'total_tax'))
             . '</div>';
         if ($totals['pending'] > 0) {
             echo '<div class="alert alert-warning">' . $totals['pending'] . ' invoice(s) in this list have no GST breakdown yet. '
@@ -360,6 +361,7 @@ class Controller
             echo '<tr><td colspan="14" class="text-center text-muted">No invoices match these filters.</td></tr>';
         }
         foreach ($rows as $r) {
+            $cur = Currency::fromRow($r);
             $client = trim($r->firstname . ' ' . $r->lastname);
             $number = $r->invoicenum !== '' ? $r->invoicenum : $r->id;
             echo '<tr>'
@@ -371,12 +373,12 @@ class Controller
                 . '<td>' . ($r->gstin ? '<code>' . self::e($r->gstin) . '</code>' : '<span class="text-muted">-</span>') . '</td>'
                 . '<td>' . self::e($r->gst_id === null ? ($r->state ?: '-') : Report::posLabel($r->place_of_supply)) . '</td>'
                 . '<td>' . ($r->gst_id === null ? '<span class="label label-default">pending</span>' : self::supplyBadge($r->supply_type, $r->is_b2b)) . '</td>'
-                . '<td class="text-right">' . self::money($r->taxable) . '</td>'
-                . '<td class="text-right">' . self::money($r->cgst) . '</td>'
-                . '<td class="text-right">' . self::money($r->sgst) . '</td>'
-                . '<td class="text-right">' . self::money($r->igst) . '</td>'
-                . '<td class="text-right"><strong>' . self::money($r->total_tax) . '</strong></td>'
-                . '<td class="text-right">' . self::money($r->total) . '</td>'
+                . '<td class="text-right">' . self::money($r->taxable, $cur) . '</td>'
+                . '<td class="text-right">' . self::money($r->cgst, $cur) . '</td>'
+                . '<td class="text-right">' . self::money($r->sgst, $cur) . '</td>'
+                . '<td class="text-right">' . self::money($r->igst, $cur) . '</td>'
+                . '<td class="text-right"><strong>' . self::money($r->total_tax, $cur) . '</strong></td>'
+                . '<td class="text-right">' . self::money($r->total, $cur) . '</td>'
                 . '<td>' . self::statusBadge($r->status) . '</td>'
                 . '</tr>';
         }
@@ -440,14 +442,14 @@ class Controller
                 . '<a href="' . self::e($this->link . '&action=tools') . '">Recalculate from Tools</a>.</div>';
         }
 
-        $t = $data['totals'];
+        $t = ['invoices' => $data['invoices'], 'currencies' => $data['totals']];
         echo '<div class="row thgst-summary">'
             . $this->tile('Invoices', $t['invoices'])
-            . $this->tile('Taxable value', self::money($t['taxable']))
-            . $this->tile('CGST', self::money($t['cgst']))
-            . $this->tile('SGST / UTGST', self::money($t['sgst']))
-            . $this->tile('IGST', self::money($t['igst']))
-            . $this->tile('Nil / zero tax', self::money($data['nil']))
+            . $this->tile('Taxable value', self::moneyBuckets($t['currencies'], 'taxable'))
+            . $this->tile('CGST', self::moneyBuckets($t['currencies'], 'cgst'))
+            . $this->tile('SGST / UTGST', self::moneyBuckets($t['currencies'], 'sgst'))
+            . $this->tile('IGST', self::moneyBuckets($t['currencies'], 'igst'))
+            . $this->tile('Nil / zero tax', self::moneyBuckets($data['nil'], 'taxable'))
             . '</div>';
 
         // 4A - B2B
@@ -455,7 +457,7 @@ class Controller
         $this->invoiceTable($data['b2b'], true);
 
         // 5 - B2C Large
-        $this->sectionHeader('5 - B2C Large (inter-state, invoice value above ' . self::money(Report::B2CL_LIMIT) . ')', count($data['b2cl']), $query + ['export' => 'b2cl']);
+        $this->sectionHeader('5 - B2C Large (inter-state, invoice value above ' . 'Rs. 1,00,000' . ')', count($data['b2cl']), $query + ['export' => 'b2cl']);
         $this->invoiceTable($data['b2cl'], false);
 
         // 7 - B2C Small
@@ -468,8 +470,8 @@ class Controller
         foreach ($data['b2cs'] as $r) {
             echo '<tr><td>' . self::e(Report::posLabel($r['pos'])) . '</td><td>' . self::e(Report::supplyLabel($r['type'])) . '</td>'
                 . '<td class="text-right">' . self::e((float) $r['rate']) . '%</td><td class="text-right">' . (int) $r['invoices'] . '</td>'
-                . '<td class="text-right">' . self::money($r['taxable']) . '</td><td class="text-right">' . self::money($r['cgst']) . '</td>'
-                . '<td class="text-right">' . self::money($r['sgst']) . '</td><td class="text-right">' . self::money($r['igst']) . '</td></tr>';
+                . '<td class="text-right">' . self::money($r['taxable'], $r['currency']) . '</td><td class="text-right">' . self::money($r['cgst'], $r['currency']) . '</td>'
+                . '<td class="text-right">' . self::money($r['sgst'], $r['currency']) . '</td><td class="text-right">' . self::money($r['igst'], $r['currency']) . '</td></tr>';
         }
         echo '</tbody></table>';
 
@@ -486,9 +488,9 @@ class Controller
         }
         foreach ($data['hsn'] as $r) {
             echo '<tr><td><code>' . self::e($r['code']) . '</code></td><td class="text-right">' . self::e((float) $r['rate']) . '%</td>'
-                . '<td class="text-right">' . (int) $r['qty'] . '</td><td class="text-right">' . self::money($r['taxable']) . '</td>'
-                . '<td class="text-right">' . self::money($r['cgst']) . '</td><td class="text-right">' . self::money($r['sgst']) . '</td>'
-                . '<td class="text-right">' . self::money($r['igst']) . '</td><td class="text-right">' . self::money($r['cgst'] + $r['sgst'] + $r['igst']) . '</td></tr>';
+                . '<td class="text-right">' . (int) $r['qty'] . '</td><td class="text-right">' . self::money($r['taxable'], $r['currency']) . '</td>'
+                . '<td class="text-right">' . self::money($r['cgst'], $r['currency']) . '</td><td class="text-right">' . self::money($r['sgst'], $r['currency']) . '</td>'
+                . '<td class="text-right">' . self::money($r['igst'], $r['currency']) . '</td><td class="text-right">' . self::money($r['cgst'] + $r['sgst'] + $r['igst'], $r['currency']) . '</td></tr>';
         }
         echo '</tbody></table>';
     }
@@ -512,14 +514,15 @@ class Controller
             echo '<tr><td colspan="' . ($withGstin ? 11 : 10) . '" class="text-muted text-center">None</td></tr>';
         }
         foreach ($rows as $r) {
+            $cur = $r->currency;
             $name = $r->companyname !== '' ? $r->companyname : trim($r->firstname . ' ' . $r->lastname);
             echo '<tr>' . ($withGstin ? '<td><code>' . self::e($r->gstin) . '</code></td>' : '')
                 . '<td>' . self::e($name) . '</td>'
                 . '<td><a href="invoices.php?action=edit&id=' . (int) $r->id . '" target="_blank">' . self::e($r->invoicenum !== '' ? $r->invoicenum : $r->id) . '</a></td>'
                 . '<td>' . self::e($r->date) . '</td><td>' . self::e(Report::posLabel($r->place_of_supply)) . '</td>'
-                . '<td class="text-right">' . self::e((float) $r->rate) . '%</td><td class="text-right">' . self::money($r->total) . '</td>'
-                . '<td class="text-right">' . self::money($r->taxable) . '</td><td class="text-right">' . self::money($r->cgst) . '</td>'
-                . '<td class="text-right">' . self::money($r->sgst) . '</td><td class="text-right">' . self::money($r->igst) . '</td></tr>';
+                . '<td class="text-right">' . self::e((float) $r->rate) . '%</td><td class="text-right">' . self::money($r->total, $cur) . '</td>'
+                . '<td class="text-right">' . self::money($r->taxable, $cur) . '</td><td class="text-right">' . self::money($r->cgst, $cur) . '</td>'
+                . '<td class="text-right">' . self::money($r->sgst, $cur) . '</td><td class="text-right">' . self::money($r->igst, $cur) . '</td></tr>';
         }
         echo '</tbody></table>';
     }
@@ -535,24 +538,24 @@ class Controller
             case 'b2cl':
             case 'export':
                 $header = ['GSTIN of Recipient', 'Receiver Name', 'Invoice Number', 'Invoice Date', 'Invoice Value', 'Place Of Supply',
-                    'Reverse Charge', 'Invoice Type', 'Rate', 'Taxable Value', 'CGST', 'SGST/UTGST', 'IGST'];
+                    'Reverse Charge', 'Invoice Type', 'Rate', 'Taxable Value', 'CGST', 'SGST/UTGST', 'IGST', 'Currency'];
                 foreach ($data[$section] as $r) {
                     $rows[] = [$r->gstin, $r->companyname !== '' ? $r->companyname : trim($r->firstname . ' ' . $r->lastname),
                         $r->invoicenum !== '' ? $r->invoicenum : $r->id, date('d-M-Y', strtotime($r->date)), $n($r->total),
                         Report::posLabel($r->place_of_supply), 'N', $section === 'export' ? 'WOPAY' : 'Regular B2B',
-                        (float) $r->rate, $n($r->taxable), $n($r->cgst), $n($r->sgst), $n($r->igst)];
+                        (float) $r->rate, $n($r->taxable), $n($r->cgst), $n($r->sgst), $n($r->igst), $r->currency->code];
                 }
                 break;
             case 'b2cs':
-                $header = ['Type', 'Place Of Supply', 'Rate', 'Invoices', 'Taxable Value', 'CGST', 'SGST/UTGST', 'IGST'];
+                $header = ['Type', 'Place Of Supply', 'Rate', 'Invoices', 'Taxable Value', 'CGST', 'SGST/UTGST', 'IGST', 'Currency'];
                 foreach ($data['b2cs'] as $r) {
-                    $rows[] = ['OE', Report::posLabel($r['pos']), (float) $r['rate'], $r['invoices'], $n($r['taxable']), $n($r['cgst']), $n($r['sgst']), $n($r['igst'])];
+                    $rows[] = ['OE', Report::posLabel($r['pos']), (float) $r['rate'], $r['invoices'], $n($r['taxable']), $n($r['cgst']), $n($r['sgst']), $n($r['igst']), $r['currency']->code];
                 }
                 break;
             case 'hsn':
-                $header = ['HSN/SAC', 'Description', 'UQC', 'Total Quantity', 'Rate', 'Taxable Value', 'Integrated Tax Amount', 'Central Tax Amount', 'State/UT Tax Amount'];
+                $header = ['HSN/SAC', 'Description', 'UQC', 'Total Quantity', 'Rate', 'Taxable Value', 'Integrated Tax Amount', 'Central Tax Amount', 'State/UT Tax Amount', 'Currency'];
                 foreach ($data['hsn'] as $r) {
-                    $rows[] = [$r['code'], '', 'NA', $r['qty'], (float) $r['rate'], $n($r['taxable']), $n($r['igst']), $n($r['cgst']), $n($r['sgst'])];
+                    $rows[] = [$r['code'], '', 'NA', $r['qty'], (float) $r['rate'], $n($r['taxable']), $n($r['igst']), $n($r['cgst']), $n($r['sgst']), $r['currency']->code];
                 }
                 break;
             default:
@@ -733,14 +736,14 @@ class Controller
         $rows = '<tr><td>Place of supply</td><td>' . self::e(Report::posLabel($gst['place_of_supply_code'])) . '</td></tr>'
             . '<tr><td>Client GSTIN</td><td>' . ($gst['client_gstin'] !== '' ? '<code>' . self::e($gst['client_gstin']) . '</code> (B2B)' : '<span class="text-muted">none (B2C)</span>') . '</td></tr>'
             . '<tr><td>Supply</td><td>' . self::e(Report::supplyLabel($gst['supply_type'])) . ($gst['rate'] > 0 ? ' @ ' . self::e($gst['rate']) . '%' : '') . '</td></tr>'
-            . '<tr><td>Taxable value</td><td>' . self::money($gst['taxable']) . '</td></tr>';
+            . '<tr><td>Taxable value</td><td>' . self::money($gst['taxable'], $gst['currency']) . '</td></tr>';
         if ($gst['supply_type'] === Calculator::SUPPLY_INTRA) {
-            $rows .= '<tr><td>CGST</td><td>' . self::money($gst['cgst']) . '</td></tr>'
-                . '<tr><td>' . self::e($gst['sgst_label']) . '</td><td>' . self::money($gst['sgst']) . '</td></tr>';
+            $rows .= '<tr><td>CGST</td><td>' . self::money($gst['cgst'], $gst['currency']) . '</td></tr>'
+                . '<tr><td>' . self::e($gst['sgst_label']) . '</td><td>' . self::money($gst['sgst'], $gst['currency']) . '</td></tr>';
         } else {
-            $rows .= '<tr><td>IGST</td><td>' . self::money($gst['igst']) . '</td></tr>';
+            $rows .= '<tr><td>IGST</td><td>' . self::money($gst['igst'], $gst['currency']) . '</td></tr>';
         }
-        $rows .= '<tr><td><strong>Total GST</strong></td><td><strong>' . self::money($gst['total_tax']) . '</strong></td></tr>';
+        $rows .= '<tr><td><strong>Total GST</strong></td><td><strong>' . self::money($gst['total_tax'], $gst['currency']) . '</strong></td></tr>';
         return '<div class="panel panel-default" style="max-width:420px;margin:10px auto;border-top:3px solid ' . Brand::COLOR_PRIMARY_DARK . ';">'
             . '<div class="panel-heading" style="background:' . Brand::COLOR_PRIMARY . ';color:#fff;"><strong>GST breakdown</strong>'
             . '<span style="float:right;font-size:11px;opacity:.8;">' . self::e(Brand::PRODUCT) . '</span></div>'
@@ -833,9 +836,28 @@ class Controller
         return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
     }
 
-    public static function money($value)
+    /**
+     * Amount in the given currency (default currency when omitted).
+     */
+    public static function money($value, $cur = null)
     {
-        return '&#8377;' . number_format((float) $value, 2);
+        return Currency::format($value, $cur);
+    }
+
+    /**
+     * One figure per currency, never summed across currencies:
+     * "₹45,000.00" or "₹45,000.00<br>$1,200.00 USD".
+     */
+    public static function moneyBuckets(array $buckets, $key)
+    {
+        if (!$buckets) {
+            return self::money(0);
+        }
+        $parts = [];
+        foreach ($buckets as $bucket) {
+            $parts[] = self::money($bucket[$key], $bucket['currency']);
+        }
+        return implode('<br>', $parts);
     }
 
     private static function csrf()

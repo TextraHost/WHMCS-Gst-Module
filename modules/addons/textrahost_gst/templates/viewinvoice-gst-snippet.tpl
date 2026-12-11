@@ -13,16 +13,16 @@
         {if $gst.client_gstin}<tr><td>Recipient GSTIN</td><td>{$gst.client_gstin}</td></tr>{/if}
         <tr><td>Place of Supply</td><td>{$gst.place_of_supply_code} - {$gst.place_of_supply}</td></tr>
         <tr><td>Reverse Charge</td><td>{$gst.reverse_charge}</td></tr>
-        <tr><td>Taxable Value</td><td>{$gst.taxable|string_format:"%.2f"}</td></tr>
+        <tr><td>Taxable Value</td><td>{$gst.currency_prefix}{$gst.taxable|string_format:"%.2f"}{if $gst.currency_code neq "INR"} {$gst.currency_code}{/if}</td></tr>
         {if $gst.supply_type eq 'intra'}
-            <tr><td>CGST @ {$gst.half_rate}%</td><td>{$gst.cgst|string_format:"%.2f"}</td></tr>
-            <tr><td>{$gst.sgst_label} @ {$gst.half_rate}%</td><td>{$gst.sgst|string_format:"%.2f"}</td></tr>
+            <tr><td>CGST @ {$gst.half_rate}%</td><td>{$gst.currency_prefix}{$gst.cgst|string_format:"%.2f"}{if $gst.currency_code neq "INR"} {$gst.currency_code}{/if}</td></tr>
+            <tr><td>{$gst.sgst_label} @ {$gst.half_rate}%</td><td>{$gst.currency_prefix}{$gst.sgst|string_format:"%.2f"}{if $gst.currency_code neq "INR"} {$gst.currency_code}{/if}</td></tr>
         {elseif $gst.total_tax > 0}
-            <tr><td>IGST @ {$gst.rate}%</td><td>{$gst.igst|string_format:"%.2f"}</td></tr>
+            <tr><td>IGST @ {$gst.rate}%</td><td>{$gst.currency_prefix}{$gst.igst|string_format:"%.2f"}{if $gst.currency_code neq "INR"} {$gst.currency_code}{/if}</td></tr>
         {elseif $gst.supply_type eq 'export'}
             <tr><td colspan="2"><em>Export of services - zero rated supply</em></td></tr>
         {/if}
-        <tr><td><strong>Total GST</strong></td><td><strong>{$gst.total_tax|string_format:"%.2f"}</strong></td></tr>
+        <tr><td><strong>Total GST</strong></td><td><strong>{$gst.currency_prefix}{$gst.total_tax|string_format:"%.2f"}{if $gst.currency_code neq "INR"} {$gst.currency_code}{/if}</strong></td></tr>
     </table>
 </div>
 {if $gst.signature_url}

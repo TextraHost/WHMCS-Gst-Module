@@ -23,6 +23,37 @@ class Report
         'pending' => 'Not yet calculated',
     ];
     const B2CL_LIMIT = 100000; // inter-state B2C invoices above this go to B2CL
+    const CURRENCY_COLUMNS = ['cur.code as currency_code', 'cur.prefix as currency_prefix', 'cur.suffix as currency_suffix'];
+    const MONEY_KEYS = ['taxable', 'cgst', 'sgst', 'igst', 'total_tax', 'total'];
+
+    /**
+     * Add one currency bucket of sums to a per-currency totals array.
+     */
+    private static function addToBucket(array &$buckets, $cur, array $values)
+    {
+        $code = $cur->code;
+        if (!isset($buckets[$code])) {
+            $buckets[$code] = ['currency' => $cur, 'invoices' => 0] + array_fill_keys(self::MONEY_KEYS, 0.0);
+        }
+        foreach ($values as $k => $v) {
+            if ($k === 'invoices') {
+                $buckets[$code]['invoices'] += (int) $v;
+            } elseif (in_array($k, self::MONEY_KEYS, true)) {
+                $buckets[$code][$k] += (float) $v;
+            }
+        }
+    }
+
+    /** Domestic (INR) first, then other currencies alphabetically. */
+    private static function sortBuckets(array &$buckets)
+    {
+        uksort($buckets, function ($a, $b) {
+            if ($a === 'INR' || $b === 'INR') {
+                return $a === 'INR' ? -1 : ($b === 'INR' ? 1 : 0);
+            }
+            return strcmp($a, $b);
+        });
+    }
 
     /**
      * Sanitise filter input (from $_REQUEST).
@@ -50,6 +81,7 @@ class Report
     {
         $q = Capsule::table('tblinvoices as i')
             ->join('tblclients as c', 'c.id', '=', 'i.userid')
+            ->leftJoin('tblcurrencies as cur', 'cur.id', '=', 'c.currency')
             ->leftJoin(Settings::TABLE_INVOICES . ' as g', 'g.invoiceid', '=', 'i.id');
 
         if ($f['scope'] === 'IN') {
@@ -108,35 +140,40 @@ class Report
 
     public static function rows(array $f, $page = 1, $perPage = 50)
     {
-        $q = self::query($f)->select([
+        $q = self::query($f)->select(array_merge([
             'i.id', 'i.userid', 'i.invoicenum', 'i.date', 'i.datepaid', 'i.status', 'i.subtotal', 'i.total',
             'c.firstname', 'c.lastname', 'c.companyname', 'c.state', 'c.country',
             'g.invoiceid as gst_id', 'g.gstin', 'g.place_of_supply', 'g.supply_type', 'g.is_b2b', 'g.rate',
             'g.taxable', 'g.cgst', 'g.sgst', 'g.igst', 'g.total_tax',
-        ])->orderBy('i.id', 'desc');
+        ], self::CURRENCY_COLUMNS))->orderBy('i.id', 'desc');
         if ($perPage > 0) {
             $q->offset((max(1, (int) $page) - 1) * $perPage)->limit($perPage);
         }
         return $q->get();
     }
 
+    /**
+     * Totals for the filtered invoices, kept apart per currency.
+     *
+     * @return array invoices, pending, currencies [code => [currency, invoices, taxable, cgst, sgst, igst, total_tax, total]]
+     */
     public static function totals(array $f)
     {
-        $row = self::query($f)->selectRaw(
-            'COUNT(*) AS invoices, COALESCE(SUM(g.taxable),0) AS taxable, COALESCE(SUM(g.cgst),0) AS cgst, '
+        $rows = self::query($f)->selectRaw(
+            'cur.code AS currency_code, cur.prefix AS currency_prefix, cur.suffix AS currency_suffix, '
+            . 'COUNT(*) AS invoices, COALESCE(SUM(g.taxable),0) AS taxable, COALESCE(SUM(g.cgst),0) AS cgst, '
             . 'COALESCE(SUM(g.sgst),0) AS sgst, COALESCE(SUM(g.igst),0) AS igst, COALESCE(SUM(g.total_tax),0) AS total_tax, '
             . 'COALESCE(SUM(i.total),0) AS total, SUM(CASE WHEN g.invoiceid IS NULL THEN 1 ELSE 0 END) AS pending'
-        )->first();
-        return [
-            'invoices' => (int) $row->invoices,
-            'taxable' => (float) $row->taxable,
-            'cgst' => (float) $row->cgst,
-            'sgst' => (float) $row->sgst,
-            'igst' => (float) $row->igst,
-            'total_tax' => (float) $row->total_tax,
-            'total' => (float) $row->total,
-            'pending' => (int) $row->pending,
-        ];
+        )->groupBy('cur.code', 'cur.prefix', 'cur.suffix')->get();
+
+        $out = ['invoices' => 0, 'pending' => 0, 'currencies' => []];
+        foreach ($rows as $row) {
+            $out['invoices'] += (int) $row->invoices;
+            $out['pending'] += (int) $row->pending;
+            self::addToBucket($out['currencies'], Currency::fromRow($row), (array) $row);
+        }
+        self::sortBuckets($out['currencies']);
+        return $out;
     }
 
     public static function supplyLabel($type)
@@ -197,7 +234,7 @@ class Report
     {
         $header = ['Invoice ID', 'Invoice Number', 'Invoice Date', 'Date Paid', 'Status', 'Client', 'Company', 'GSTIN',
             'Country', 'State', 'Place of Supply', 'Supply Type', 'B2B/B2C', 'Rate %', 'Taxable Value', 'CGST', 'SGST/UTGST',
-            'IGST', 'Total GST', 'Invoice Total'];
+            'IGST', 'Total GST', 'Invoice Total', 'Currency'];
         $rows = [];
         foreach (self::rows($f, 1, 0) as $r) {
             $rows[] = [
@@ -206,7 +243,7 @@ class Report
                 self::posLabel($r->place_of_supply), self::supplyLabel($r->supply_type),
                 $r->gst_id === null ? '' : ($r->is_b2b ? 'B2B' : 'B2C'),
                 self::num($r->rate), self::num($r->taxable), self::num($r->cgst), self::num($r->sgst), self::num($r->igst),
-                self::num($r->total_tax), self::num($r->total),
+                self::num($r->total_tax), self::num($r->total), Currency::fromRow($r)->code,
             ];
         }
         self::sendCsv('textrahost-gst-register-' . date('Ymd-His') . '.csv', $header, $rows);
@@ -235,37 +272,40 @@ class Report
         }
         $base = Capsule::table('tblinvoices as i')
             ->join('tblclients as c', 'c.id', '=', 'i.userid')
+            ->leftJoin('tblcurrencies as cur', 'cur.id', '=', 'c.currency')
             ->join(Settings::TABLE_INVOICES . ' as g', 'g.invoiceid', '=', 'i.id')
             ->whereIn('i.status', $statuses)
             ->where('i.date', '>=', $from)
             ->where('i.date', '<=', $to)
-            ->select(['i.id', 'i.invoicenum', 'i.date', 'i.total', 'c.firstname', 'c.lastname', 'c.companyname',
+            ->select(array_merge(['i.id', 'i.invoicenum', 'i.date', 'i.total', 'c.firstname', 'c.lastname', 'c.companyname', 'c.country',
                 'g.gstin', 'g.place_of_supply', 'g.supply_type', 'g.is_b2b', 'g.rate', 'g.taxable', 'g.exempt',
-                'g.cgst', 'g.sgst', 'g.igst', 'g.total_tax'])
+                'g.cgst', 'g.sgst', 'g.igst', 'g.total_tax'], self::CURRENCY_COLUMNS))
             ->orderBy('i.date')->orderBy('i.id');
 
-        $out = ['b2b' => [], 'b2cl' => [], 'b2cs' => [], 'export' => [], 'hsn' => [], 'nil' => 0.0,
-            'pending' => 0, 'totals' => ['taxable' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0, 'igst' => 0.0, 'invoices' => 0]];
+        // Every money figure is kept per currency: an export billed in USD is never added to INR sales.
+        $out = ['b2b' => [], 'b2cl' => [], 'b2cs' => [], 'export' => [], 'hsn' => [], 'nil' => [],
+            'pending' => 0, 'invoices' => 0, 'totals' => []];
         $taxedInvoices = [];
 
         foreach ($base->get() as $r) {
-            $out['totals']['invoices']++;
-            foreach (['taxable', 'cgst', 'sgst', 'igst'] as $k) {
-                $out['totals'][$k] += (float) $r->$k;
-            }
+            $r->currency = Currency::fromRow($r);
+            $code = $r->currency->code;
+            $out['invoices']++;
+            self::addToBucket($out['totals'], $r->currency, ['invoices' => 1] + (array) $r);
+
             if ($r->supply_type === Calculator::SUPPLY_EXPORT) {
                 $out['export'][] = $r;
             } elseif ((float) $r->total_tax <= 0) {
-                $out['nil'] += (float) $r->taxable;
+                self::addToBucket($out['nil'], $r->currency, ['invoices' => 1, 'taxable' => $r->taxable]);
             } elseif ($r->is_b2b) {
                 $out['b2b'][] = $r;
-            } elseif ($r->supply_type === Calculator::SUPPLY_INTER && (float) $r->total > self::B2CL_LIMIT) {
+            } elseif ($r->supply_type === Calculator::SUPPLY_INTER && Currency::isInr($r->currency) && (float) $r->total > self::B2CL_LIMIT) {
                 $out['b2cl'][] = $r;
             } else {
-                $key = $r->place_of_supply . '|' . $r->supply_type . '|' . self::num($r->rate);
+                $key = $code . '|' . $r->place_of_supply . '|' . $r->supply_type . '|' . self::num($r->rate);
                 if (!isset($out['b2cs'][$key])) {
                     $out['b2cs'][$key] = ['pos' => $r->place_of_supply, 'type' => $r->supply_type, 'rate' => (float) $r->rate,
-                        'invoices' => 0, 'taxable' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0, 'igst' => 0.0];
+                        'currency' => $r->currency, 'invoices' => 0, 'taxable' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0, 'igst' => 0.0];
                 }
                 $out['b2cs'][$key]['invoices']++;
                 foreach (['taxable', 'cgst', 'sgst', 'igst'] as $k) {
@@ -275,6 +315,8 @@ class Report
             $taxedInvoices[(int) $r->id] = $r;
         }
         ksort($out['b2cs']);
+        self::sortBuckets($out['totals']);
+        self::sortBuckets($out['nil']);
         $out['hsn'] = self::hsnSummary($taxedInvoices);
 
         $out['pending'] = Capsule::table('tblinvoices as i')
@@ -312,9 +354,11 @@ class Report
                     $code = SacCodes::forItem($item);
                     $taxedItem = $hasTax && $item->taxed;
                     $rate = $taxedItem ? (float) $inv->rate : 0.0;
-                    $key = $code . '|' . self::num($rate);
+                    $cur = $inv->currency;
+                    $key = ($cur->code === 'INR' ? '0' : '1' . $cur->code) . '|' . $code . '|' . self::num($rate);
                     if (!isset($summary[$key])) {
-                        $summary[$key] = ['code' => $code, 'rate' => $rate, 'qty' => 0, 'taxable' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0, 'igst' => 0.0];
+                        $summary[$key] = ['code' => $code, 'rate' => $rate, 'currency' => $cur, 'qty' => 0,
+                            'taxable' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0, 'igst' => 0.0];
                     }
                     $summary[$key]['qty']++;
                     if ($taxedItem) {

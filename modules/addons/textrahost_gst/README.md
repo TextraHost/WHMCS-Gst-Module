@@ -61,7 +61,7 @@ Turn on **GSTIN Must Match State** to prevent the two differing.
 ### viewinvoice.tpl
 `{$gst}` keys: `seller_gstin`, `seller_name`, `seller_state`, `client_gstin`, `is_b2b`, `supply_type`
 (`intra`/`inter`/`export`), `place_of_supply_code`, `place_of_supply`, `rate`, `half_rate`, `taxable`, `exempt`,
-`cgst`, `sgst`, `igst`, `total_tax`, `sgst_label`, `reverse_charge`, `sac_label`, `sac_codes` (item id → code),
+`cgst`, `sgst`, `igst`, `total_tax`, `sgst_label`, `currency_code`, `currency_prefix`, `reverse_charge`, `sac_label`, `sac_codes` (item id → code),
 `signature_url`. Ready-made block: `templates/viewinvoice-gst-snippet.tpl`.
 
 ### Tax line names ("18% IGST" / "18% CGST+SGST")
@@ -94,6 +94,13 @@ Or `textrahost_gst_invoice_data($invoiceid)` for the raw array. See `templates/i
 ### Invoice emails
 `{$gst_seller_gstin}`, `{$gst_client_gstin}`, `{$gst_place_of_supply}`, `{$gst_supply_type}`, `{$gst_rate}`,
 `{$gst_taxable}`, `{$gst_cgst}`, `{$gst_sgst}`, `{$gst_igst}`, `{$gst_total}`.
+
+## Currencies
+
+WHMCS bills each client in their own currency. TextraHost GST shows every amount in the currency of its
+invoice (e.g. `₹1,180.00` or `$118.00 USD`), and totals in the GST register, dashboard and GSTR-1 summary are
+shown separately per currency rather than added together. CSV exports include a `Currency` column. Convert
+foreign-currency exports to INR at the applicable exchange rate when filing.
 
 ## Database
 
