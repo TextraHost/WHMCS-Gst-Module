@@ -97,6 +97,78 @@ add_hook('AdminInvoicesControlsOutput', 1, function ($vars) {
     }, '');
 });
 
+/*
+ * Admin invoice page tax labels. WHMCS names the admin totals from the tax
+ * rule that matches the client today and falls back to "Tax Due" when no
+ * named rule matches. There is no hook for those labels, so a small script
+ * relabels the tax rows from the module's own calculation: "18% IGST",
+ * "18% CGST+SGST" or "9% CGST" / "9% SGST". Rows for an empty tax level are
+ * hidden. Works on invoices.php?action=edit&id=N and /admin/billing/invoice/N.
+ */
+add_hook('AdminAreaFooterOutput', 1, function ($vars) {
+    return textrahost_gst_safely('admin invoice tax labels', function () use ($vars) {
+        $invoiceId = 0;
+        $filename = isset($vars['filename']) ? (string) $vars['filename'] : '';
+        $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+        if (preg_match('#/billing/invoice/(\d+)#', $uri, $m)) {
+            $invoiceId = (int) $m[1];
+        } elseif ($filename === 'invoices' && isset($_REQUEST['action'], $_REQUEST['id']) && $_REQUEST['action'] === 'edit') {
+            $invoiceId = (int) $_REQUEST['id'];
+        }
+        if ($invoiceId <= 0) {
+            return '';
+        }
+        $labels = Calculator::taxLabels($invoiceId);
+        if (!$labels) {
+            return '';
+        }
+        $line = function ($name, $rate) {
+            return $name === '' ? '' : $rate . '% ' . $name;
+        };
+        // Names WHMCS may currently print in those rows: tax rule names plus its fallbacks.
+        $known = ['tax due', 'tax', 'gst', 'vat', 'igst', 'cgst', 'sgst', 'utgst', 'cgst+sgst', 'cgst+utgst'];
+        foreach (Capsule::table('tbltax')->get(['name']) as $rule) {
+            $known[] = strtolower(trim((string) $rule->name));
+        }
+        $data = json_encode([
+            'l1' => $line($labels['taxname'], $labels['taxrate']),
+            'l2' => $line($labels['taxname2'], $labels['taxrate2']),
+            'known' => array_values(array_unique(array_filter($known))),
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+
+        return <<<HTML
+<script>
+/* TextraHost GST: GST names for the invoice tax rows */
+(function (cfg) {
+    function run() {
+        var re = /^(\s*)(\d+(?:\.\d+)?)\s*%\s*(.+?)(\s*:?\s*)$/;
+        var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+        var hits = [], node;
+        while ((node = walker.nextNode())) {
+            var p = node.parentNode;
+            if (!p || /^(SCRIPT|STYLE|TEXTAREA|OPTION|INPUT|SELECT)$/.test(p.nodeName)) { continue; }
+            var m = re.exec(node.nodeValue);
+            if (m && cfg.known.indexOf(m[3].toLowerCase()) !== -1) { hits.push({ node: node, m: m }); }
+        }
+        if (!hits.length) { return; }
+        var labels = hits.length >= 2 ? [cfg.l1, cfg.l2] : [cfg.l1 || cfg.l2];
+        hits.slice(0, 2).forEach(function (hit, i) {
+            var label = labels[i] || '';
+            if (label) {
+                hit.node.nodeValue = hit.m[1] + label + hit.m[4];
+            } else {
+                var row = hit.node.parentNode.closest ? hit.node.parentNode.closest('tr') : null;
+                (row || hit.node.parentNode).style.display = 'none';
+            }
+        });
+    }
+    if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', run); } else { run(); }
+})({$data});
+</script>
+HTML;
+    }, '');
+});
+
 /* ------------------------------------------------------------ client area */
 
 add_hook('ClientAreaPageViewInvoice', 1, function ($vars) {
