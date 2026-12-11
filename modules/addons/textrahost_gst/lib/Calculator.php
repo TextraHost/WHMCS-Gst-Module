@@ -190,7 +190,7 @@ class Calculator
             'igst' => (float) $row['igst'],
             'total_tax' => (float) $row['total_tax'],
             'sgst_label' => $stateLabel,
-            'currency' => $currency = Currency::forClient($row['userid']),
+            'currency' => $currency = (isset($row['userid']) ? Currency::forClient($row['userid']) : Currency::defaultCurrency()),
             'currency_code' => $currency->code,
             'currency_prefix' => $currency->prefix,
             'reverse_charge' => 'No',
