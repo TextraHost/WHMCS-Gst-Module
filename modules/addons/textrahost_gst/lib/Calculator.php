@@ -225,35 +225,29 @@ class Calculator
         $rate1 = (float) $invoice->taxrate;
         $rate2 = (float) $invoice->taxrate2;
 
-        if ($gst['supply_type'] === self::SUPPLY_INTRA) {
-            if ($tax1 > 0 && $tax2 > 0) {
-                // Two tax levels: show each half on its own line.
-                return [
-                    'taxname' => 'CGST',
-                    'taxrate' => self::formatRate($rate1 > 0 ? $rate1 : $gst['half_rate']),
-                    'taxname2' => $gst['sgst_label'],
-                    'taxrate2' => self::formatRate($rate2 > 0 ? $rate2 : $gst['half_rate']),
-                ];
-            }
-            $total = $rate1 + $rate2;
-            return [
-                'taxname' => 'CGST+' . $gst['sgst_label'],
-                'taxrate' => self::formatRate($total > 0 ? $total : $gst['rate']),
-                'taxname2' => '',
-                'taxrate2' => '',
-            ];
+        // WHMCS templates only print a tax line when its name is set
+        // ({if $taxname} / if ($taxname)), so a level with no tax gets an
+        // empty name and disappears instead of showing "18% IGST ₹0.00".
+        $labels = ['taxname' => '', 'taxrate' => '', 'taxname2' => '', 'taxrate2' => ''];
+
+        if ($gst['supply_type'] === self::SUPPLY_INTRA && $tax1 > 0 && $tax2 > 0) {
+            // Two tax levels: show each half on its own line.
+            $labels['taxname'] = 'CGST';
+            $labels['taxrate'] = self::formatRate($rate1 > 0 ? $rate1 : $gst['half_rate']);
+            $labels['taxname2'] = $gst['sgst_label'];
+            $labels['taxrate2'] = self::formatRate($rate2 > 0 ? $rate2 : $gst['half_rate']);
+            return $labels;
         }
 
-        $labels = [
-            'taxname' => 'IGST',
-            'taxrate' => self::formatRate($rate1 > 0 ? $rate1 : $gst['rate']),
-            'taxname2' => '',
-            'taxrate2' => '',
-        ];
+        $name = $gst['supply_type'] === self::SUPPLY_INTRA ? 'CGST+' . $gst['sgst_label'] : 'IGST';
+        if ($tax1 > 0) {
+            $labels['taxname'] = $name;
+            $labels['taxrate'] = self::formatRate($rate1 > 0 ? $rate1 : $gst['rate']);
+        }
         if ($tax2 > 0) {
-            // Unexpected second level on an inter-state invoice: keep the line visible.
-            $labels['taxname2'] = 'IGST';
-            $labels['taxrate2'] = self::formatRate($rate2);
+            // Tax in level 2 (e.g. from a legacy level-2 rule): label that line instead.
+            $labels['taxname2'] = $name;
+            $labels['taxrate2'] = self::formatRate($rate2 > 0 ? $rate2 : $gst['rate']);
         }
         return $labels;
     }
