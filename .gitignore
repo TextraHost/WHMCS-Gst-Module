@@ -1,0 +1,11 @@
+# Uploaded signature images (site specific)
+modules/addons/textrahost_gst/uploads/*
+!modules/addons/textrahost_gst/uploads/.htaccess
+!modules/addons/textrahost_gst/uploads/index.html
+
+# Build artefacts / OS files
+*.zip
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
