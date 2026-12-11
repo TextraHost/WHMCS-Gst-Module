@@ -104,9 +104,13 @@ class States
     }
 
     /**
-     * Every spelling a WHMCS client record might use for this state. Used to
-     * create one tax rule per spelling, because WHMCS matches rule states by
-     * exact string.
+     * Full-name spellings of this state that a WHMCS client record may hold
+     * (e.g. "Odisha" and the older "Orissa"). One tax rule is created per
+     * spelling, because WHMCS matches rule states by exact string.
+     *
+     * Abbreviations such as "JH", "MH" or "J&K" are left out: WHMCS's India
+     * state dropdown stores full names. codeFor() still understands them for
+     * place-of-supply detection.
      */
     public static function spellings($code)
     {
@@ -115,9 +119,9 @@ class States
             return [];
         }
         $list = array_merge([self::$states[$code][0]], self::$states[$code][2]);
-        // Keep full names and two-letter codes; skip ambiguous short tokens such as "UT".
         $list = array_filter($list, function ($v) {
-            return $v !== 'UT';
+            // Drop uppercase abbreviations ("JH", "MH", "J&K"), keep names such as "Goa".
+            return !preg_match('/^[A-Z&]{2,3}$/', $v);
         });
         return array_values(array_unique($list));
     }

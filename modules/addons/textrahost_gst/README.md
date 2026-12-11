@@ -8,7 +8,7 @@ GST (India) addon module for WHMCS 8.x (PHP 7.2 – 8.3).
 
 - **Automatic GST tax rules**: creates and maintains the WHMCS tax rules so clients in your state pay
   CGST + SGST (UTGST for union territories) and other Indian clients pay IGST. Clients outside India pay no GST (export).
-  Every common spelling of your state (Odisha/Orissa, Chhattisgarh/Chattisgarh, MH, ...) gets a rule.
+  Every common full-name spelling of your state (Odisha/Orissa, Chhattisgarh/Chattisgarh, ...) gets a rule; abbreviations such as "JH" do not, because WHMCS stores full state names.
 - **Correct GST split per invoice**: CGST / SGST / IGST, taxable value, place of supply and B2B/B2C are stored for
   every invoice. The module never changes invoice totals; WHMCS charges the tax, the module records it.
 - **SAC / HSN codes** per default, domain, product group, product and addon, added to invoice item descriptions
